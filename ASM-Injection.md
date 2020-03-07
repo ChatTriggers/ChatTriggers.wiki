@@ -12,7 +12,7 @@ _Note: ASM injection is only available in ct.js 1.1.0 or higher._
 
 ### Injecting into a class
 
-Let's take a look at how we'd actually choose a class to inject into. As an example, let's print a message everytime the user takes a screenshot. We'll go through how to setup the module and metadata, how to format the files, how to target the correct class, and finally, how to actually write the ASM injection.
+Let's take a look at how we'd actually choose a class to inject into. As an example, let's print a message everytime the user takes a screenshot. We'll go through how to setup the module and metadata, how to format the files, how to target the correct class, and finally, how to actually write the ASM injection
 
 ### Setup
 
@@ -50,7 +50,7 @@ public static IChatComponent saveScreenshot(File gameDirectory, int width, int h
 }
 ```
 
-The descriptor for this method would be `(Ljava/io/File;IILnet/minecraft/client/shader/FrameBuffer;)Lnet/minecraft/util/IChatComponent;`. You can read more about method descriptors [here](https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html#jvms-4.3). We could just give the method this string manually, but having raw strings everywhere introduces a large possibility for error. Instead, we provide a utility in the `ASM` object for generating descriptions. In order to make this description with that utility, we would do the following:
+The descriptor for this method would be `(Ljava/io/File;IILnet/minecraft/client/shader/FrameBuffer;)Lnet/minecraft/util/IChatComponent;`. You can read more about method descriptors [here](https://docs.oracle.com/javase/specs/jvms/se7/html/jvms-4.html#jvms-4.3). We could just give the method this string manually, but having raw strings everywhere introduces a large possibility for error. Instead, we provide a utility in the `ASM` object for generating descriptions. In order to make this description with that utility, we would do the following:
 
 ```js
 const { desc, L, ICHATCOMPONENT, FILE } = ASM;
@@ -158,7 +158,7 @@ Exposed Function files are very similar to the ASM entry point file in that they
 }
 ```
 
-The keys of the `asmExportedFunctions` object are the function IDs, and the values are the file paths of the respective functions. 
+The keys of the `asmExportedFunctions` object are the function IDs, and the values are the file paths of the respective functions. The function ID is what you pass to `invokeJS` when you want to call the respective function.
 
 For our screenshot example, our `asmExportedFunctions` would be the following object: `{ "myfunc": "asm/functions/myfunc.js" }`. Let's look at the contents of that file:
 
@@ -168,7 +168,11 @@ export default () => {
 }
 ```
 
-As you can see, this looks like normal module code. Exported Functions have access to the complete providedLibs file, which includes objects such as `ChatLib`. For our screenshot example, there is no need for this function to accept arguments, however this is possible. In order to pass arguments to the invoked function, you should create an array with any desired objects. Then inside the function, that arguments array will be available as the first argument to the function. These functions can also return objects, and will leave a single entry on the stack. 
+As you can see, this looks like normal module code. Exported Functions have access to the complete providedLibs file, which includes objects such as `ChatLib`. 
+
+Exported Function have a very specific signature: `([Ljava/lang/Object;)Ljava/lang/Object;`. This means that if you want to pass arguments to the exported function, all arguments must be put into an Object array before the `invokeJS` call. Your function will receive them in the first parameter, and will never receive more than one parameter.
+
+It also means that the function invokation will put an object on the stack. If your function doesn't return anything, then `undefined` will be put on the stack (which, in terms of Java classes, is `org/mozilla/javascript/Undefined`). If you don't need the function return value, you should pop it off the stack. Note that the JVM does not care if you have extra values on the stack when you return, but it's good practice to keep unnecessary values off of it to avoid bugs. 
 
 ### Limitations
 
