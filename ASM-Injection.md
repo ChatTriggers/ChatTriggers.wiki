@@ -179,3 +179,12 @@ It also means that the function invokation will put an object on the stack. If y
 In your ASM injectors (the entry point and anything it imports), you can do as much plain JavaScript as you want. You can even import objects from normal module code. However, anything you do in the ASM entry point **cannot** classload any base Minecraft class. If a module file uses a Minecraft type (via `Java.type`), ASM entry points cannot import anything from that module.
 
 Additionally, although these ASM files looks similar to regular modules, they have one glaring limitation: **they cannot be reloaded**. Because class loading happens at launch, and classes cannot be reloaded, any ASM modifications a module makes cannot be reloaded with `/ct load`. If changes are made in an ASM entry point, the game must be restartedin order for those changes to be reflected. Please note that this is a JVM limitation, so there is nothing we can do to bypass it. This only applies to the ASM entry files (the files that do the actual injecting). Exposed functions are reloading just like normal module code.
+
+Also, the files that run at ASM injection time (the asmEntry point and any files it imports) have access to only a subset of the full providedLibs that ct.js provides. Here is the _complete_ list of all provided functions available at ASM injection time:
+- `Java.type`
+  - Again, note that you can only use this with certain classes during ASM injection time.
+- `sync()`
+- `Thread`
+- `setTimeout`
+- `print`
+- The `console` polyfill
