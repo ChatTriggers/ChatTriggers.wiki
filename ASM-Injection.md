@@ -145,12 +145,12 @@ The first thing to note is that any ASMHelper that takes a Kotlin lambda can sim
 
 With pure ASM injection, some features would not be possible. For example, incrementing a module state variable everytime something in a base Minecraft class happened. That Minecraft class has no idea about your module, so it certainly cannot access it's variables or local scope. This is where "ASM Exposed Functions" come into play. With ct.js's ASM feature, you can export JavaScript functions which run during module execution (and can access anything a normal module can), but are invoked in the target of an ASM injection. Let's take a look at how we would use this to our advantage.
 
-Exposed Function files are very similar to the ASM entry point file in that they **must** have a default function export that takes a single argument. Unlike the ASM entry point file, a module can have as many exported functions as it needs. As always, this starts in the `metadata.json` file:
+Exposed Function files are very similar to the ASM entry point file in that they **must** have a default function export that takes a single argument. Unlike the ASM entry point file, a module can have as many exposed functions as it needs. As always, this starts in the `metadata.json` file:
 
 ```json5
 {
     // other fields omitted
-    "asmExportedFunctions": {
+    "asmExposedFunctions": {
         "myFunc1": "asm/functions/f1.js",
         "myFunc2": "asm/functions/f2.js",
         // ...
@@ -158,9 +158,9 @@ Exposed Function files are very similar to the ASM entry point file in that they
 }
 ```
 
-The keys of the `asmExportedFunctions` object are the function IDs, and the values are the file paths of the respective functions. The function ID is what you pass to `invokeJS` when you want to call the respective function.
+The keys of the `asmExposedFunctions` object are the function IDs, and the values are the file paths of the respective functions. The function ID is what you pass to `invokeJS` when you want to call the respective function.
 
-For our screenshot example, our `asmExportedFunctions` would be the following object: `{ "myfunc": "asm/functions/myfunc.js" }`. Let's look at the contents of that file:
+For our screenshot example, our `asmExposedFunctions` would be the following object: `{ "myfunc": "asm/functions/myfunc.js" }`. Let's look at the contents of that file:
 
 ```js
 export default () => {
@@ -168,14 +168,14 @@ export default () => {
 }
 ```
 
-As you can see, this looks like normal module code. Exported Functions have access to the complete providedLibs file, which includes objects such as `ChatLib`. 
+As you can see, this looks like normal module code. Exposed Functions have access to the complete providedLibs file, which includes objects such as `ChatLib`. 
 
-Exported Function have a very specific signature: `([Ljava/lang/Object;)Ljava/lang/Object;`. This means that if you want to pass arguments to the exported function, all arguments must be put into an Object array before the `invokeJS` call. Your function will receive them in the first parameter, and will never receive more than one parameter.
+Exposed Functions have a very specific signature: `([Ljava/lang/Object;)Ljava/lang/Object;`. This means that if you want to pass arguments to the exposed function, all arguments must be put into an Object array before the `invokeJS` call. Your function will receive them in the first parameter, and will never receive more than one parameter.
 
 It also means that the function invokation will put an object on the stack. If your function doesn't return anything, then `undefined` will be put on the stack (which, in terms of Java classes, is `org/mozilla/javascript/Undefined`). If you don't need the function return value, you should pop it off the stack. Note that the JVM does not care if you have extra values on the stack when you return, but it's good practice to keep unnecessary values off of it to avoid bugs. 
 
 ### Limitations
 
-TODO: Can they import stuff from regular modules? Both the asm file and the js callbacks
+In your ASM injectors (the entry point and anything it imports), you can do as much plain JavaScript as you want. You can even import objects from normal module code. However, anything you do in the ASM entry point **cannot** classload any base Minecraft class. If a module file uses a Minecraft type (via `Java.type`), ASM entry points cannot import anything from that module.
 
-Although these ASM files looks similar to regular modules, they have one glaring limitation: **they cannot be reloaded**. Because class loading happens at launch, and classes cannot be reloaded, any ASM modifications a module makes cannot be reloaded with `/ct load`. If changes are made in an ASM entry point, the game must be restartedin order for those changes to be reflected. Please note that this is a JVM limitation, so there is nothing we can do to bypass it. 
+Additionally, although these ASM files looks similar to regular modules, they have one glaring limitation: **they cannot be reloaded**. Because class loading happens at launch, and classes cannot be reloaded, any ASM modifications a module makes cannot be reloaded with `/ct load`. If changes are made in an ASM entry point, the game must be restartedin order for those changes to be reflected. Please note that this is a JVM limitation, so there is nothing we can do to bypass it. This only applies to the ASM entry files (the files that do the actual injecting). Exposed functions are reloading just like normal module code.
