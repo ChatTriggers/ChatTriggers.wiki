@@ -50,7 +50,7 @@ public static IChatComponent saveScreenshot(File gameDirectory, int width, int h
 }
 ```
 
-The descriptor for this method would be `(Ljava/io/File;IILnet/minecraft/client/shader/FrameBuffer;)Lnet/minecraft/util/IChatComponent;`. You can read more about method descriptors [here](https://docs.oracle.com/javase/specs/jvms/se7/html/jvms-4.html#jvms-4.3). We could just give the method this string manually, but having raw strings everywhere introduces a large possibility for error. Instead, we provide a utility in the `ASM` object for generating descriptions. In order to make this description with that utility, we would do the following:
+The descriptor for this method would be `(Ljava/io/File;IILnet/minecraft/client/shader/FrameBuffer;)Lnet/minecraft/util/IChatComponent;`. You can read more about method descriptors [here](https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html#jvms-4.3). We could just give the method this string manually, but having raw strings everywhere introduces a large possibility for error. Instead, we provide a utility in the `ASM` object for generating descriptions. In order to make this description with that utility, we would do the following:
 
 ```js
 const { desc, L, ICHATCOMPONENT, FILE } = ASM;
