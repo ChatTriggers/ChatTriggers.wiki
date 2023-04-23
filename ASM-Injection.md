@@ -117,9 +117,9 @@ export default ASM => {
             const event = $.astore();
 
             $.invokeStatic('com/chattriggers/ctjs/minecraft/libs/ChatLib', 'chat', desc('V', OBJECT |> L), $ => {
-                    $.createArray(0, L(OBJECT)).invokeJS('myFunc');
+                    $.iconst_0().anewarray(OBJECT).invokeJS('myFunc');
                 })
-                .getStatic(TRIGGER_TYPE, 'SCREENSHOT_TAKEN', L(TRIGGER_TYPE))
+                .getStatic(TRIGGER_TYPE, 'ScreenshotTaken', L(TRIGGER_TYPE))
                 .array(2, OBJECT, $ => {
                     $.aadd($ => {
                         $.createInstance(FILE, desc('V', FILE |> L, STRING |> L), $ => {
@@ -139,7 +139,7 @@ export default ASM => {
 }
 ```
 
-The first thing to note is that any ASMHelper that takes a Kotlin lambda can simply be passed an arrow function, whose first argument is the lambda receiver. Secondly, we have used the pipeline operator to break up some function calls. Finally, let's talk about the `$.createArray(0, L(OBJECT)).invokeJS('myFunc');` line.
+The first thing to note is that any ASMHelper that takes a Kotlin lambda can simply be passed an arrow function, whose first argument is the lambda receiver. Secondly, we have used the pipeline operator to break up some function calls. Finally, let's talk about the `$.iconst_0().anewarray(OBJECT).invokeJS('myFunc');` line.
 
 ### ASM Exposed Functions
 
@@ -172,7 +172,7 @@ export default () => {
 
 As you can see, this looks like normal module code. Exposed Functions have access to the complete providedLibs file, as well as the entire module code (since they will actually be executed during the normal course of the game, not during ASM injection).
 
-Exposed Functions have a very specific signature internally: `([Ljava/lang/Object;)Ljava/lang/Object;`. This means that if you want to pass arguments to the exposed function, all arguments must be put into an Object array before the `invokeJS` call. Your function will receive them in the first parameter, and will never receive more than one parameter. Note that it will always try to get an object array off of the stack. So if you don't want to pass parameters, you still need an empty Object array on the stack, which is why our example does `$.createArray(0, L(OBJECT))` before the actual `invokeJS` call.
+Exposed Functions have a very specific signature internally: `([Ljava/lang/Object;)Ljava/lang/Object;`. This means that if you want to pass arguments to the exposed function, all arguments must be put into an Object array before the `invokeJS` call. Your function will receive them in the first parameter, and will never receive more than one parameter. Note that it will always try to get an object array off of the stack. So if you don't want to pass parameters, you still need an empty Object array on the stack, which is why our example does `$.iconst_0().anewarray(OBJECT)` before the actual `invokeJS` call. Note that `.ldc(0)` would not have worked because all JS number are doubles, and `anewarray` expected an integer. Explicitly converting the value to an integer would also work (i.e. `$.ldc(0).d2i()`).
 
 The particular function signature also means that the function invocation will put an object on the stack. If your function doesn't return anything, then `undefined` will be put on the stack (which, in terms of Java classes, is `org/mozilla/javascript/Undefined`). If you don't need the function return value, you should pop it off the stack. Note that the JVM does not care if you have extra values on the stack when you return, but it's good practice to keep unnecessary values off of it to avoid bugs. 
 
